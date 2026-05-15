@@ -154,7 +154,7 @@ static void rhp_backtrace(void)
       unw_get_reg(&cursor, UNW_REG_SP, &sp);
 
       char symbol[256] = {"<unknown>"};
-      char *name = symbol;
+      char *name;
       int status;
       status = unw_get_proc_name(&cursor, symbol, sizeof(symbol), &off);
 
@@ -171,8 +171,6 @@ static void rhp_backtrace(void)
             name,
             (uintptr_t)off);
 
-      if ( name != symbol )
-         free(name);
    }
 }
 

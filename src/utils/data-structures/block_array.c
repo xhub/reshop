@@ -27,7 +27,7 @@ DblArrayBlock* dblarrs_new_(M_ArenaLink *arena, unsigned len, ...)
    va_list ap;
    va_start(ap, len);
 
-   for (unsigned i = 0, j = 0; i < len; ++i, j+=2) {
+   for (unsigned i = 0; i < len; ++i) {
       unsigned size = (unsigned)va_arg(ap, unsigned);
       sz += size;
       dblarrs->blocks[i].size = size;

@@ -402,6 +402,7 @@ RHP_PUBLIB unsigned rhp_empdag_getnnashs(const rhp_mdl_t *mdl);
 RHP_PUBLIB rhp_mathprgm_t * rhp_empdag_getmp(const rhp_mdl_t *mdl, unsigned idx);
 RHP_PUBLIB rhp_nash_equilibrium_t * rhp_empdag_getnash(const rhp_mdl_t *mdl, unsigned idx);
 
+RHP_PUBLIB const char* rhp_empdag_getnodename(const rhp_mdl_t *mdl, unsigned idx);
 
 RHP_PUBLIB int rhp_empdag_rootsetmp(rhp_mdl_t *mdl, rhp_mathprgm_t *mp);
 RHP_PUBLIB int rhp_empdag_rootsetnash(rhp_mdl_t *mdl, rhp_nash_equilibrium_t *nash);
@@ -486,7 +487,7 @@ RHP_PUBLIB int rhp_add_soc_constraint_named(rhp_mdl_t *mdl, rhp_idx *ei,
  * ------------------------------------------------------------------------- */
 
 RHP_PUBLIB int rhp_equ_addbilin(rhp_mdl_t *mdl, rhp_idx ei, rhp_vars_t *v1,
-                     rhp_vars_t *v2, double coeff);
+                                rhp_vars_t *v2, double coeff);
 RHP_PUBLIB int rhp_equ_addlin(rhp_mdl_t *mdl, rhp_idx ei, rhp_vars_t *v, const double *coeffs);
 RHP_PUBLIB int rhp_equ_addlinchk(rhp_mdl_t *mdl, rhp_idx ei, rhp_vars_t *v, const double *coeffs);
 RHP_PUBLIB int rhp_equ_addlincoeff(rhp_mdl_t *mdl, rhp_idx ei, rhp_vars_t *v, const double *coeffs, double coeff);

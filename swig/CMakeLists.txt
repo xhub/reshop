@@ -347,7 +347,8 @@ macro(SETUP_SWIG_PYTHON_MODULE Py3_arg)
          execute_process (COMMAND ${VENV_EXECUTABLE} ${VENV_DIR})
 
          # Make sure pip is installed
-         execute_process (COMMAND ${VENV_Python3_EXECUTABLE} -m ensurepip RESULT_VARIABLE ENSUREPIP)
+         execute_process (COMMAND ${VENV_Python3_EXECUTABLE} -m ensurepip
+                          RESULT_VARIABLE ENSUREPIP)
 
          if (ENSUREPIP GREATER 0)
             file(DOWNLOAD "https://bootstrap.pypa.io/get-pip.py" ${CMAKE_CURRENT_BINARY_DIR}/get-pip.py
@@ -482,7 +483,7 @@ macro(SETUP_SWIG_PYTHON_MODULE Py3_arg)
       set (PYTEST_OPTS "--rootdir=/tmp")
    endif()
 
-   set (ENVVARS)
+   set (ENVVARS "GAMS_SYSDIR=${GAMS_SYSDIR}")
 
    if (APPLE)
       list(APPEND ENVVARS "DYLD_FALLBACK_LIBRARY_PATH=${CMAKE_BINARY_DIR}/test")

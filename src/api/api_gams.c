@@ -472,7 +472,6 @@ int rhp_gms_fillmdl(Model *mdl)
    S_CHECK(mdl_setname(mdl, buffer));
 
    const GmsModelData *mdldat = mdl->data;
-   assert(mdldat->scrdir);
 
   /* ----------------------------------------------------------------------
    * We don't know how unique the gams scrdir is, so we just create a unique one

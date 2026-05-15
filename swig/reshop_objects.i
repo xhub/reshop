@@ -871,11 +871,41 @@ typedef struct rhp_nash_equilibrium {
 %immutable rhp_empdag::nashs;
 %immutable rhp_empdag::nodes;
 %ignore rhp_empdag::mdl;
-%extend  struct rhp_empdag {
+%extend struct rhp_empdag {
 
    EmpMathPrgmTuple *mps;
    EmpNashEquilibriumTuple *nashs;
    EmpNodesTuple *nodes;
+
+   PyObject * items() {
+       rhpEmpDagIteratorPy *it = (rhpEmpDagIteratorPy *)PyObject_CallObject((PyObject *)&rhpEmpDagItemsPyType, NULL);
+       it->mdl = $self->mdl;
+       it->mdlPy = NULL;
+       it->current = 0;
+       it->max = rhp_empdag_getnnodes($self->mdl); 
+
+       return (PyObject *)it;
+    }
+
+    PyObject * values() {
+       rhpEmpDagIteratorPy *it = (rhpEmpDagIteratorPy *)PyObject_CallObject((PyObject *)&rhpEmpDagValuesPyType, NULL);
+       it->mdl = $self->mdl;
+       it->mdlPy = NULL;
+       it->current = 0;
+       it->max = rhp_empdag_getnnodes($self->mdl); 
+
+       return (PyObject *)it;
+    }
+
+   PyObject* keys() {
+       rhpEmpDagIteratorPy *it = (rhpEmpDagIteratorPy *)PyObject_CallObject((PyObject *)&rhpEmpDagKeysPyType, NULL);
+       it->mdl = $self->mdl;
+       it->mdlPy = NULL;
+       it->current = 0;
+       it->max = rhp_empdag_getnnodes($self->mdl); 
+
+       return (PyObject *)it;
+   }
 
    const char *__str__() {
       char *str;
@@ -1071,8 +1101,8 @@ fail:
 
    def_pretty_print_alloc()
 
-
 }
+
 
 %{
    EmpMathPrgmTuple * rhp_empdag_mps_get(struct rhp_empdag *empdag) {

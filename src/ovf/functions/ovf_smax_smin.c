@@ -77,7 +77,7 @@ static int unit_simplex_gen_A_nonbox(unsigned n, const void *env, SpMat *mat)
       mat->csr->m = 1;
       mat->csr->n = n;
 
-      for (RHP_INT i = 0, j = n; i < n; ++i, ++j) {
+      for (RHP_INT i = 0; i < n; ++i) {
          mat->csr->x[i]   = 1.;
          /* Everything is for the ith element  */
          mat->csr->i[i]   = i;

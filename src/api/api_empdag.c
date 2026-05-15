@@ -466,6 +466,8 @@ unsigned rhp_empdag_getnnodes(const Model *mdl)
  */
 rhp_mathprgm_t * rhp_empdag_getmp(const rhp_mdl_t *mdl, unsigned idx)
 {
+   if (chk_mdl(mdl, __func__) != OK) { return NULL; }
+
    const EmpDag *empdag = &mdl->empinfo.empdag;
    if (idx >= empdag->mps.len) {
       error("[empdag] ERROR: MP ID #%u greater than number of MPs %u\n", idx,
@@ -489,12 +491,45 @@ rhp_mathprgm_t * rhp_empdag_getmp(const rhp_mdl_t *mdl, unsigned idx)
  */
 rhp_nash_equilibrium_t * rhp_empdag_getnash(const rhp_mdl_t *mdl, unsigned idx)
 {
+   if (chk_mdl(mdl, __func__) != OK) { return NULL; }
+
    const EmpDag *empdag = &mdl->empinfo.empdag;
-   if (idx >= empdag->mps.len) {
-      error("[empdag] ERROR: MP ID #%u greater than number of MPs %u\n", idx,
-            empdag->mps.len);
+   if (idx >= empdag->nashs.len) {
+      error("[empdag] ERROR: Nash ID #%u greater than number of Nash equilibrium %u\n", idx,
+            empdag->nashs.len);
       return NULL;
    }
 
    return empdag->nashs.arr[idx];
 }
+
+/**
+ * @brief get the name of an EMPDAG node
+ *
+ * @ingroup publicAPI
+ *
+ * @param mdl the Model
+ * @param idx the index of the EMPDAG node
+ *
+ * @return    the EMPDAG node name
+ */
+const char* rhp_empdag_getnodename(const rhp_mdl_t *mdl, unsigned idx)
+{
+   if (chk_mdl(mdl, __func__) != OK) { return NULL; }
+
+   const EmpDag *empdag = &mdl->empinfo.empdag;
+   unsigned nmps = empdag->mps.len, nnashs = empdag->nashs.len;
+   unsigned nnodes = nnashs + nmps;
+
+   if (idx >= nnodes) {
+      error("[empdag] ERROR: node ID #%u greater than number of nodes %u\n", idx, nnodes);
+      return NULL;
+   }
+
+   if (idx < nmps) {
+      return empdag->mps.names[idx];
+   }
+
+   return empdag->nashs.names[idx-nnashs];
+}
+

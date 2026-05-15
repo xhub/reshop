@@ -201,7 +201,8 @@ void rhpmat_copy_row_neg(SpMat* M, unsigned i, double *vals,
    } else {
       SparseMatrix *spm = M->csr;
       assert(spm->p && spm->i && spm->x);
-      for (RHP_INT j = spm->p[i], k = 0; j < spm->p[i+1]; ++j, ++k) {
+
+      for (RHP_INT j = spm->p[i]; j < spm->p[i+1]; ++j) {
          if (fabs(spm->x[j]) > DBL_EPSILON) {
             assert(lequ_debug_quick_chk(spm->i[j] + offset_var, loffset, indx, vals));
             indx[loffset] = spm->i[j] + offset_var;
@@ -209,6 +210,7 @@ void rhpmat_copy_row_neg(SpMat* M, unsigned i, double *vals,
             loffset++;
          }
       }
+
       *offset = loffset;
    }
 

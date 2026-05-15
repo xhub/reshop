@@ -209,7 +209,56 @@ const RhpBackendType BackendInvalidObj  = {.backend = INT8_MAX};
 
 // #define MAX(a, b) (a) >= (b) ? (a) : (b)
 
-#include "tlsdef.h"
+#ifndef tlsvar
+
+#if !defined(__cplusplus) && !defined(BUILD_AS_CPP)
+
+#   ifdef SWIG
+
+#      define tlsvar
+
+    // GCC on Darwin does not support threads.h but does not define __STDC_NO_THREADS__
+#   elif __STDC_VERSION__ >= 201112L && !defined(_WIN32) && !(defined __APPLE__) && (!defined(__STDC_NO_THREADS__) || __STDC_NO_THREADS__ == 0)
+#      include <threads.h>
+#      define tlsvar thread_local
+
+#   elif defined(__GNUC__) || (defined(__ICC) && defined(__linux)) || defined(__INTEL_LLVM_COMPILER)
+#      define tlsvar __thread
+
+#   elif defined(_WIN32) // && (defined(__INTEL_COMPILER) || defined(__clang__))
+#      define tlsvar __declspec(thread)
+
+#   elif defined(__APPLE__)  // Apple seems to support this
+#      define tlsvar thread_local
+
+#   elif defined(RESHOP_ALLOW_GLOBAL)
+#      define tlsvar
+
+#   else
+#      error "Don't know how to create a thread-local variable"
+#   endif
+
+#else /* Compile as C++ */
+
+#   ifdef SWIG
+#      define tlsvar
+
+#   elif __cplusplus >= 201103L
+#      define tlsvar thread_local
+#   elif defined(__GNUC__) || (defined(__ICC) && defined(__linux))
+#      define tlsvar __thread
+#   elif defined(_MSC_VER) || (defined(__INTEL_COMPILER) && defined(_WIN32))
+#      define tlsvar __declspec(thread)
+#   elif defined(RESHOP_ALLOW_GLOBAL)
+#      define tlsvar
+#   else
+#      error "Don't know how to create a thread-local variable"
+#   endif
+
+#endif
+
+#endif /*  ifndef(tlsvar) */
+
 
 static tlsvar PyObject* reshop_mod = NULL;
 // For Exception-stylen handling
