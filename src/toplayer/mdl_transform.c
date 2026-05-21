@@ -7,6 +7,7 @@
 #include "filter_ops.h"
 #include "fooc.h"
 #include "fooc_priv.h"
+#include "gams_rosetta.h"
 #include "macros.h"
 #include "mathprgm.h"
 #include "mdl.h"
@@ -463,6 +464,7 @@ int mdl_transform_emp_togamsmdltype(Model *mdl_src, Model **mdl_target)
    case EmpDag_Opt: {
 
       int singleopt_solmethod = optvali(mdl_src, Options_SolveSingleOptAs);
+
       switch (singleopt_solmethod) {
 
       case Opt_SolveSingleOptAsOpt:
@@ -475,7 +477,31 @@ int mdl_transform_emp_togamsmdltype(Model *mdl_src, Model **mdl_target)
             *mdl_target = mdl_borrow(mdl_src);
          }
 
-         S_CHECK(mdl_recompute_modeltype(*mdl_target));
+         bool dorecompute = true;
+         if ((empdag_type == EmpDag_Single_Opt || empdag_type == EmpDag_Opt)) {
+
+            if (empdag->roots.len != 1) {
+               error("ERROR: expected only 1 root for %s model %.*s #%u, got %u\n",
+                     mdl_fmtargs(mdl_src), empdag->roots.len);
+               return Error_EMPRuntimeError;
+            }
+
+            mpid_t mpid = empdag->roots.arr[0];
+            MathPrgm *mp = empdag->mps.arr[mpid];
+
+            ModelType mdltype = mp_getprobtype(mp);
+            enum gmoProcType gmsmdltype = mdltype_to_gams(mdltype);
+            if (gmsmdltype != gmoProc_none && gmsmdltype != gmoProc_emp) {
+               mdl_settype(*mdl_target, mdltype);
+               dorecompute = false;
+            }
+
+         }
+
+         if (dorecompute) {
+            S_CHECK(mdl_recompute_modeltype(*mdl_target));
+         }
+
          return OK;
 
       case Opt_SolveSingleOptAsMcp:
