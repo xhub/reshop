@@ -7,10 +7,12 @@ build-leg:
   script:
     - !reference [.get-gams]
     - !reference [.gams-folder-leg]
-    - /opt/miniconda3/bin/python3 -m venv pyenv
+    - export PATH="/cache/gams-installs/$(cat gams_folder_leg.txt):$HOME/.local/bin:$PATH"
+    - python3 -c 'import urllib.request, sys; req = urllib.request.Request("https://astral.sh/uv/install.sh", headers=dict([("User-Agent", "curl/7.81.0")])); sys.stdout.buffer.write(urllib.request.urlopen(req).read())' | sh
+    - uv python install 3.14 --default
+    - python -m venv pyenv
     - . pyenv/bin/activate
     - pip install swig==4.3.1.post0 numpy scipy pytest setuptools
-    - export PATH="/cache/gams-installs/$(cat gams_folder_leg.txt):$HOME/.local/bin:$PATH"
     - cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_GAMS_DRIVER=1 -DBUILD_PYTHON=python3 -S .
     - cmake --build build -v 2>&1 | tee build_log.txt
     - cmake --install build -v
@@ -50,10 +52,12 @@ build-debug-leg:
   script:
     - !reference [.get-gams]
     - !reference [.gams-folder-leg]
-    - /opt/miniconda3/bin/python3 -m venv pyenv
+    - export PATH="/cache/gams-installs/$(cat gams_folder_leg.txt):$HOME/.local/bin:$PATH"
+    - python3 -c 'import urllib.request, sys; req = urllib.request.Request("https://astral.sh/uv/install.sh", headers=dict([("User-Agent", "curl/7.81.0")])); sys.stdout.buffer.write(urllib.request.urlopen(req).read())' | sh
+    - uv python install 3.14 --default
+    - python -m venv pyenv
     - . pyenv/bin/activate
     - pip install swig==4.3.1.post0 numpy scipy pytest setuptools
-    - export PATH="/cache/gams-installs/$(cat gams_folder_leg.txt):$HOME/.local/bin:$PATH"
     - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_GAMS_DRIVER=1 -DBUILD_PYTHON=python3 -S .
     - cmake --build build -v 2>&1 | tee build_log.txt
     - cmake --install build -v
