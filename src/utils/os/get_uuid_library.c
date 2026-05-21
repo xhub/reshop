@@ -398,7 +398,7 @@ static int get_dll_codeview_guid(const char *module_name, unsigned len, char *gu
    return -1;
 }
 
-#ifdef _MSCVER
+#ifdef _MSC_VER
 #define RESHOPDLL "reshop.dll"
 #else
 #define RESHOPDLL "libreshop.dll"
