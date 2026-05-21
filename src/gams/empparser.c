@@ -3492,7 +3492,7 @@ static int parse_opt(MathPrgm * restrict mp, Interpreter * restrict interp,
    TokenType toktype;
    S_CHECK(advance(interp, p, &toktype))
 
-   if (toktype >= TOKRANGE_PROBTYPE_START && toktype <= TOKRANGE_PROBTYPE_START) {
+   if (toktype >= TOKRANGE_PROBTYPE_START && toktype <= TOKRANGE_PROBTYPE_END) {
       S_CHECK(interp->ops->mp_setprobtype(interp, mp, toktype2probtype(toktype)));
       S_CHECK(advance(interp, p, &toktype));
    }
