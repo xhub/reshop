@@ -479,6 +479,7 @@ int mdl_transform_emp_togamsmdltype(Model *mdl_src, Model **mdl_target)
 
          bool dorecompute = true;
          if ((empdag_type == EmpDag_Single_Opt || empdag_type == EmpDag_Opt)) {
+            assert(empdag->roots.arr && empdag->mps.arr);
 
             if (empdag->roots.len != 1) {
                error("ERROR: expected only 1 root for %s model %.*s #%u, got %u\n",
@@ -486,8 +487,17 @@ int mdl_transform_emp_togamsmdltype(Model *mdl_src, Model **mdl_target)
                return Error_EMPRuntimeError;
             }
 
-            mpid_t mpid = empdag->roots.arr[0];
-            MathPrgm *mp = empdag->mps.arr[mpid];
+            daguid_t uid = empdag->roots.arr[0];
+            mpid_t mpid;
+
+            if (uidisNash(uid)) {
+               error("ERROR: expected root has type Nash for %s model %.*s #%u\n",
+                     mdl_fmtargs(mdl_src));
+               return Error_EMPRuntimeError;
+            }
+
+            mpid = uid2id(uid); assert(mpid < empdag->mps.len);
+            MathPrgm *mp = empdag->mps.arr[mpid]; assert(mp);
 
             ModelType mdltype = mp_getprobtype(mp);
             enum gmoProcType gmsmdltype = mdltype_to_gams(mdltype);
