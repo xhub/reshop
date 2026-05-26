@@ -108,7 +108,7 @@ jobs:
       run: |
         ${{ steps.cp312.outputs.python-path }} -m pip install numpy scipy pytest setuptools
         ${{ steps.cp313.outputs.python-path }} -m pip install numpy scipy pytest setuptools
-        ${{ steps.cp314.outputs.python-path }} -m pip install swig==4.3.1.post0 auditwheel numpy scipy pytest setuptools
+        ${{ steps.cp314.outputs.python-path }} -m pip install swig auditwheel numpy scipy pytest setuptools
 
     - name: Cleanup python path (windows)
       if: contains(matrix.os, 'windows')
