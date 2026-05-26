@@ -138,7 +138,7 @@ build-dac:
   script:
     - !reference [.get-gams]
     - !reference [.gams-folder-dac]
-    - python3 -m venv pyenv
+    - python3.13 -m venv pyenv
     - . pyenv/bin/activate
     - pip install swig numpy scipy pytest setuptools
     - export PATH="$HOME/cache/gams-installs/$(cat gams_folder_dac.txt):$PATH"
