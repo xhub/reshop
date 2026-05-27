@@ -744,8 +744,6 @@ _exit:
    } 
 
    if (f) {
-      IO_CALL(fflush(f));
-      SYS_CALL(fsync(fileno(f)));
       IO_CALL(fclose(f));
    }
 
@@ -869,8 +867,6 @@ int gams_opcodetree2dot(Model *mdl, GamsOpCodeTree *otree, char **fname_dot)
 _exit:
 
    if (f) {
-      IO_CALL(fflush(f));
-      SYS_CALL(fsync(fileno(f)));
       IO_CALL(fclose(f));
    }
 

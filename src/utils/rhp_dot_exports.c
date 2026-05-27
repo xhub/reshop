@@ -97,9 +97,6 @@ static int equ2dot(Model *mdl, rhp_idx ei, char **fname_dot)
 
    IO_PRINT_EXIT(fputs("\n}\n", f));
 
-   IO_CALL(fflush(f));
-   SYS_CALL(fsync(fileno(f)));
-
 _exit:
    IO_CALL(fclose(f));
    return status;
