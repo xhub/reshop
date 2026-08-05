@@ -72,6 +72,7 @@ macro(SET_C_WARNINGS _TARGETS)
     FOREACH(_T ${_TARGETS})
       target_compile_options(${_T} PRIVATE -Wall -Wuninitialized -Wextra)
     ENDFOREACH()
+
     set (_just_warnings  "no-cast-function-type;format-overflow=2;format=2")
     list(APPEND _just_warnings "no-c11-extensions;pointer-to-int-cast;uninitialized-const-reference")
     list(APPEND _just_warnings "pragma-pack;pragma-pack-suspicious-include;tautological-compare;null-pointer-arithmetic")

@@ -1939,7 +1939,7 @@ static int _check_math_error1(unsigned fn_code, double x1)
 #define EVAL(NODE, VAL) EVAL_NAME(NODE, ctr, VAL)
 
 #define NLTREE_PRINT_VAR(IDX, VAL) \
-  DPRINT("%s :: var %s (%d) = %e\n", __func__, \
+  DPRINT("var %s (%d) = %e\n", __func__, \
   ctr_printvarname(ctr, VIDX_R(IDX)), VIDX_R(IDX), VAL)
 
 #include "nltree_eval.inc"

@@ -54,7 +54,7 @@ SpMat* rhpmat_triplet(unsigned n, unsigned m, unsigned nnz, int *rowidx, int *co
    DPRINT("\n%s :: col:", __func__);
    DPRINTF(for (unsigned i = 0; i < nnz; ++i) { printout(PO_DEBUG, " %d", colidx[i]); } );
    DPRINT("\n%s :: vals:", __func__);
-   DPRINTF(for (unsigned i = 0; i < nnz; ++i) { printout(PO_DEBUG, " %e", val[i]); } );
+   DPRINTF(for (unsigned i = 0; i < nnz; ++i) { printout(PO_DEBUG, " %e", data[i]); } );
    DPRINT("%s", "\n"); /* This is ugly but we need to provide at least one VAR arg --xhub */
    SpMat* mat;
    CALLOC_NULL(mat, SpMat, 1);
