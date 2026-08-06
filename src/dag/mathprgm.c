@@ -1244,6 +1244,43 @@ int mp_ensure_obequ(MathPrgm *mp, rhp_idx *ei)
    return OK;
 }
 
+/**
+ * @brief Trigger the evaluation of the objvar via the objequ
+ *
+ * This only has an effect if both the objvar and objequ are valid
+ *
+ * @param mp  the MP
+ *
+ * @return    the error code
+ */
+int mp_trigger_objvar_eval(MathPrgm *mp)
+{
+   Model *mdl = mp->mdl;
+   if (!mdl) {
+      return Error_RuntimeError;
+   }
+
+   if (mp->type != MpTypeOpt) {
+      error("[MP] ERROR: MP(%s) has type %s. Cannot trigger objvar evaluation\n",
+            mp_getname(mp), mptype2str(mp->type));
+      return Error_EMPRuntimeError;
+   }
+
+   rhp_idx vi = mp->opt.objvar;
+   if (!valid_vi(vi)) { /* no hard failure */
+      return OK;
+   }
+
+   rhp_idx ei = mp->opt.objequ;
+   if (!valid_ei(ei)) { /* not a failure: could be just a single var */
+      return OK;
+   }
+
+   S_CHECK(rctr_add_eval_equvar(&mdl->ctr, ei, vi));
+
+   return OK;
+}
+
 int mp_operator_kkt(MathPrgm *mp)
 {
    MpType mptype = mp->type;

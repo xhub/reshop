@@ -5,6 +5,7 @@
 #include "mathprgm.h"
 #include "mdl.h"
 #include "mdl_rhp.h"
+#include "rhp_model.h"
 #include "status.h"
 #include "toplayer_utils.h"
 
@@ -41,7 +42,9 @@ int rmdl_marginalVars(Model * restrict mdl)
 
 
    } else if (empdag->type == EmpDag_Mopec) {
+
       A_CHECK(nash, empdag->nashs.arr[0]);
+
    } else {
       TO_IMPLEMENT("marginalVar/dualvar with a complex EMPDAG");
    }
@@ -98,7 +101,6 @@ int rmdl_marginalVars(Model * restrict mdl)
       bool flipped = mdl->ctr.equmeta[ei].ppty & EquPptyIsFlipped;
       mpid_t mpid = mdl->ctr.equmeta[ei].mp_id;
 
-
       if (flipped) {
          rhp_idx ei_new;
          S_CHECK(rmdl_equ_flip(mdl, ei, &ei_new));
@@ -116,7 +118,10 @@ int rmdl_marginalVars(Model * restrict mdl)
 
       if (valid_ei(ei_objequ_primal)) {
 
-         S_CHECK(rctr_equ_addmulv_equ_coeff(ctr, &ctr->equs[ei_objequ_primal], equ, vi, 1.));
+         Equ *e;
+         S_CHECK(rmdl_get_equation_modifiable(mdl, ei_objequ_primal, &e))
+
+         S_CHECK(rctr_equ_addmulv_equ_coeff(ctr, e, equ, vi, 1.));
 
       } else if (!valid_mpid(mpid) || mpid >= empdag->mps.len) {
 
@@ -129,10 +134,27 @@ int rmdl_marginalVars(Model * restrict mdl)
          rhp_idx ei_target = mp_getobjequ(empdag->mps.arr[mpid]);
          S_CHECK(valid_ei_(ei_target, ei_max, "[process]") ? OK : Error_IndexOutOfRange);
 
-         S_CHECK(rctr_equ_addmulv_equ_coeff(ctr, &ctr->equs[ei_target], equ, vi, 1.));
+         Equ *e;
+         S_CHECK(rmdl_get_equation_modifiable(mdl, ei_target, &e));
+
+         S_CHECK(rctr_equ_addmulv_equ_coeff(ctr, e, equ, vi, 1.));
+         // FIXME: why this negation?
          ctr->vars[vi].value = -ctr->vars[vi].value;
 
       }
+
+      /* force objvar evaluation to get proper values. Otherwise they are wrong */
+
+      if (mp) {
+         S_CHECK(mp_trigger_objvar_eval(mp));
+      } else if (!valid_mpid(mpid)) {
+         error("ERROR: no MP associated with equation %s\n", mdl_printvarname(mdl, ei));
+         return Error_EMPRuntimeError;
+      } else {
+         S_CHECK(mp_trigger_objvar_eval(empdag->mps.arr[mpid]));
+      }
+
+
    }
 
    return mp_finalize(mp_marginals);

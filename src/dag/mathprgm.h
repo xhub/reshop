@@ -139,6 +139,8 @@ int mp_objequ_setmultiplier(MathPrgm *mp) NONNULL;
 
 int mp_ensure_obequ(MathPrgm *mp, rhp_idx *ei) NONNULL;
 
+int mp_trigger_objvar_eval(MathPrgm *mp) NONNULL;
+
 int mp_trim_memory(MathPrgm *mp) NONNULL;
 int mp_setobjcoef(MathPrgm *mp, double coef) NONNULL;
 int mp_rm_equ(MathPrgm *mp, rhp_idx ei) NONNULL;
