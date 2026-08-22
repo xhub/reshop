@@ -4,6 +4,7 @@ stages:
   - build
   - analyze
   - test
+  - deploy
   #  - validate
   # - leakcheck
 

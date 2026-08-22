@@ -1,3 +1,31 @@
+.sh-run-test: &sh-run-test |
+  function runtest() {
+    cmd="$1";
+    testsuite="$2"; 
+    failurefile="$3"; 
+
+    rm -rf "$testsuite"
+    mkdir -p "$testsuite"
+    pushd "$testsuite" > /dev/null || return 1
+
+    # Get the testsuite
+    "$cmd" "$testsuite"
+
+    gams "$testsuite" lo=2 --solver=reshop
+
+    tail -n 1 "$failurefile" | grep -Eq "Failed tests. 0" && echo "$testsuite: SUCCESS"
+    EXIT_CODE=$?
+ 
+    if [ $EXIT_CODE -gt 0 ]; then
+       echo "emplib: FAILURE"
+       cat failures_emp.gms
+    fi
+
+    popd > /dev/null || return 1
+
+    return $EXIT_CODE
+  }
+
 build-leg:
   stage: build
   tags: [puma]
@@ -72,7 +100,86 @@ build-debug-leg:
     reports:
       junit: warnings.xml
 
+codecov-leg:
+  stage: build
+  tags: [puma]
+  image:
+    name: huberoli/debian-c-compile-analyse:latest
+    entrypoint: [""]
+  script:
+    - !reference [.get-gams]
+    - !reference [.gams-folder-leg]
+    - *sh-run-test
+
+    - export PATH="/cache/gams-installs/$(cat gams_folder_leg.txt):$HOME/.local/bin:$PATH"
+    - python3 -c 'import urllib.request, sys; req = urllib.request.Request("https://astral.sh/uv/install.sh", headers=dict([("User-Agent", "curl/7.81.0")])); sys.stdout.buffer.write(urllib.request.urlopen(req).read())' | sh
+    - uv python install 3.14 --default
+    - python -m venv pyenv
+    - . pyenv/bin/activate
+    - pip install swig==4.4.1 numpy scipy pytest setuptools gcovr
+    - cmake -B build -DCMAKE_BUILD_TYPE=Codecov -DBUILD_GAMS_DRIVER=1 -DBUILD_PYTHON=python3 -S .
+    - cmake --build build -v 2>&1 | tee build_log.txt
+    - cmake --install build -v
+    - python3 ciscripts/report_for_log.py gcc build_log.txt warnings.xml
+
+    - ctest --test-dir build --output-junit doctest_results_linux.xml || ctest --test-dir build --rerun-failed --output-on-failure
+
+    - cp -ra "/cache/gams-installs/$(cat gams_folder_leg.txt)" gamsdir
+    - export GAMSDIR="$(pwd)/gamsdir"
+    - export PATH="$GAMSDIR:$PATH"
+
+    - rm -f "$GAMSDIR"/gamsconfig.yaml
+
+    # Run regular build test
+    - cp build/output/{*.so,optreshop.def} "$GAMSDIR"/
+    - EMPSLV=reshop bash test/gams/test.sh
+    - runtest emplib  goempgo failures_emp.gms
+    - runtest testlib quality failures_qa.gms
+
+    - mkdir coverage
+    - GCOVR_EXCLUDE='-e "../build/.*" -e "../tests/.*" -e "../tracy/.*" -e "../wf2yaml/.*" -e "../zlib/.*" -e "../alp-cli/.*" -e "../libcmex/tests/.*"'
+    - GCOVR_ARGS="--gcov-ignore-parse-errors --exclude-throw-branches --decisions"
+    - pushd coverage; gcovr $GCOVR_EXCLUDE $GCOVR_ARGS --xml coverage.xml --jacoco jacoco.xml --html-nested coverage.html -r ../; popd
+
+  after_script:
+    - rm -rf ./gamsdir
+
+  needs: [fetch-ci-scripts]
+ # Extract overall percentage from job log
+  coverage: '/^TOTAL:.*(\d+.\d+\%)/'
+  artifacts:
+    name: reshop-debug-leg
+    expire_in: 2 hours
+    paths: [warnings.xml,coverage]
+    reports:
+      junit: warnings.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/coverage.xml
+#      coverage_report:
+#        coverage_format: jacoco
+#        path: coverage-jacoco.xml
+  environment:
+    name: coverage/$CI_COMMIT_REF_SLUG
+    url: "https://pages.gams.com/$CI_PROJECT_NAMESPACE/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/coverage/coverage.html"
+    auto_stop_in: 14 days
+
+pages:
+  stage: deploy
+  tags: [linux]
+  image: alpine:latest
+  needs: 
+    - codecov-leg
+  script:
+    - mv coverage public
+  artifacts:
+    paths:
+      - public                   # GitLab Pages requires the artifact to be declared here too
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+
 # The next two jobs are just there to do some cleanup, if needed
+
 ##deg-cleanup:
 ##  stage: build
 ##  tags: [corina]

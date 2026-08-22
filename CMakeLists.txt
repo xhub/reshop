@@ -88,6 +88,14 @@ set(MEMORYCHECK_SUPPRESSIONS_FILE "${CMAKE_SOURCE_DIR}/cmake/valgrind.supp")
 include(CTest)
 
 include(sanitizers-profile)
+include(codecov-profile)
+
+if (DEFINED CMEX_BUILD_TYPE)
+   get_property(allowedBuildTypes CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS)
+   if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE IN_LIST allowedBuildTypes)
+      message(FATAL_ERROR "Invalid build type: ${CMAKE_BUILD_TYPE}")
+   endif()
+endif()
 
 # Start options
 option(BUILD_GAMS_DRIVER 
