@@ -451,7 +451,7 @@ build-wei:
       - build/test
       - build/gams
       - build/output
-      - build/test/doctest_results_windows.xml
+      - doctest_results_windows.xml
       - build-icl/test
       - build-icl/gams
       - build-icl/output
