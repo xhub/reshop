@@ -483,7 +483,7 @@ macro(SETUP_SWIG_PYTHON_MODULE Py3_arg)
       set (PYTEST_OPTS "--rootdir=/tmp")
    endif()
 
-   set (ENVVARS "GAMS_SYSDIR=${GAMS_SYSDIR}")
+   set (ENVVARS "GAMS_SYSDIR=${GAMSDIR}")
 
    if (APPLE)
       list(APPEND ENVVARS "DYLD_FALLBACK_LIBRARY_PATH=${CMAKE_BINARY_DIR}/test")

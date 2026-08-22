@@ -93,7 +93,7 @@ include(sanitizers-profile)
 option(BUILD_GAMS_DRIVER 
   "Build the GAMS glue to use ReSHOP within the GAMS system" OFF)
 
-option(GAMSSYSDIR "GAMS system directory (as string)" "")
+option(GAMS_SYSDIR "GAMS system directory (as string)" "")
 
 option(DISTRIB
   "Build for the distribution of files: on Linux, ensure the use of glibc symbols compatible with 2.X, where X is the value of DISTRIB" OFF)
@@ -398,7 +398,7 @@ endif (WITH_HDF5)
 
 find_program(GAMS_EXE_HOST gams)
 
-if(NOT GAMSDIR AND (NOT GAMSSYSDIR AND GAMS_EXE_HOST))
+if(NOT GAMSDIR AND (NOT GAMS_SYSDIR AND GAMS_EXE_HOST))
 
    message(STATUS "Found gams executable at ${GAMS_EXE_HOST}")
 
@@ -415,7 +415,7 @@ if(NOT GAMSDIR AND (NOT GAMSSYSDIR AND GAMS_EXE_HOST))
    if (GAMS_RC GREATER 0)
       message(FATAL_ERROR "Could not execute GAMS. Stderr content is \n${GAMS_STDERR}\n\n"
                           "Stdout content is \n${GAMS_STDOUT}\n"
-                          "Use the GAMSSYSDIR to specify the GAMS system directory")
+                          "Use the GAMS_SYSDIR to specify the GAMS system directory")
    endif()
 
    file(READ ${SCRDIR}/gams_data GAMS_OUTPUT)
@@ -514,9 +514,9 @@ if(NOT GAMSDIR AND (NOT GAMSSYSDIR AND GAMS_EXE_HOST))
 endif()
 
 # TODO: document this overwrite?
-if(GAMSSYSDIR)
-   SET(GAMSDIR "${GAMSSYSDIR}" CACHE PATH "GAMS system directory")
-endif(GAMSSYSDIR)
+if(GAMS_SYSDIR)
+   SET(GAMSDIR "${GAMS_SYSDIR}" CACHE PATH "GAMS system directory")
+endif(GAMS_SYSDIR)
 
 if(NOT GAMSDIR)
    SET (GAMSDIR "${CMAKE_SOURCE_DIR}/external/gamsapi/" CACHE PATH "GAMS system directory")
@@ -600,7 +600,7 @@ cpy4test("${RESHOP_LIBNAME}")
 
 if (GAMS_IS_INSTALLED AND BUILD_TESTING)
    if (LINUX)
-      set(PATHLIBS_GLOB "libpath*.so;liblusol*.so;libconoptlu*.so")
+      set(PATHLIBS_GLOB "libpath*.so;liblusol*.so;libconoptlu*.so;libiomp*.so")
    elseif(APPLE)
       set(PATHLIBS_GLOB "libpath*.dylib;liblusol*.dylib;libconoptlu*.dylib")
    elseif(WINDOWS)
@@ -613,6 +613,11 @@ if (GAMS_IS_INSTALLED AND BUILD_TESTING)
    foreach (_G ${PATHLIBS_GLOB})
 
       file (GLOB PATHFILES ${GAMSDIR_TARGET}/${_G})
+
+      if (NOT PATHFILES)
+         message(STATUS "No match for ${_G} in ${GAMSDIR_TARGET}")
+      endif()
+
       foreach (_F ${PATHFILES})
          add_custom_command(TARGET ${RESHOP_LIBNAME} POST_BUILD
              COMMAND ${CMAKE_COMMAND} -E copy ${_F} ${CMAKE_BINARY_DIR}/test
@@ -627,7 +632,6 @@ if (GAMS_IS_INSTALLED AND BUILD_TESTING)
          endif()
       endforeach()
    endforeach()
-
    if (PATH_FNAME)
       # This is needed for testing the python bindings
       set(RHP_PATH_FILENAME ${PATH_FNAME} CACHE FILEPATH "PATH solver file")
