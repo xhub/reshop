@@ -75,6 +75,7 @@ int rctr_add_eval_equvar(Container *ctr, rhp_idx ei, rhp_idx vi)
    }
    struct equvar_pair *pairs = equvar_evals->pairs;
 
+   // FIXME: this could fail
    if (!equvar_evals->var2evals) {
       CALLOC_(equvar_evals->var2evals, bool, ctr_nvars_max(ctr));
    }

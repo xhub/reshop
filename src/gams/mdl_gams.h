@@ -55,4 +55,6 @@ bool gmdl_check_solvelink_crash_report(void);
 gevHandle_t gmdl_get_src_gev(void);
 void gmdl_setgamshandles(struct rhp_gams_handles *ghandles);
 
+int gmdl_adapt_dualvar_values(Model *mdl) NONNULL;
+
 #endif

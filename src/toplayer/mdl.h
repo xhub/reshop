@@ -157,6 +157,14 @@ static inline bool mdl_is_rhp(const Model *mdl) {
          mdl->backend == RhpBackendAmpl;
 }
 
+static inline bool mdl_is_gams(const Model *mdl) {
+  return mdl->backend == RhpBackendGamsGmo;
+}
+
+static inline bool mdl_has_empdag(const Model *mdl) {
+   return empinfo_hasempdag(&mdl->empinfo);
+}
+
 static inline const char* mdl_printvarname(const Model *mdl, rhp_idx vi) {
    return ctr_printvarname(&mdl->ctr, vi);
 }

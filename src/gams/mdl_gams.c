@@ -32,6 +32,7 @@
 #include "gams_macros.h"
 #include "gams_rosetta.h"
 #include "macros.h"
+#include "mathprgm.h"
 #include "mdl.h"
 #include "mdl_gams.h"
 #include "printout.h"
@@ -536,4 +537,34 @@ void gmdl_setgamshandles(struct rhp_gams_handles *ghandles)
    gams_handles.gh = ghandles->gh;
    gams_handles.dh = ghandles->dh;
    gams_handles.ch = ghandles->ch;
+}
+
+int gmdl_adapt_dualvar_values(Model *mdl)
+{
+   EmpDag *empdag = &mdl->empinfo.empdag;
+
+   Equ *equs = mdl->ctr.equs;
+   Var *vars = mdl->ctr.vars;
+
+   for (unsigned i = 0, len = empdag->mps.len; i < len; ++i) {
+      MathPrgm *mp = empdag->mps.arr[i]; assert(mp);
+
+      if (mp_isopt(mp) && mp_getsense(mp) == RhpMax) {
+
+         IdxArray mpequs = mp->equs;
+         for (unsigned j = 0, lenj = mpequs.len; j < lenj; ++j) {
+            rhp_idx ei = mpequs.arr[j];
+            equs[ei].multiplier = -equs[ei].multiplier;
+         }
+
+         IdxArray mpvars = mp->vars;
+         for (unsigned j = 0, lenj = mpvars.len; j < lenj; ++j) {
+            rhp_idx vi = mpvars.arr[j];
+            vars[vi].multiplier = -vars[vi].multiplier;
+         }
+
+      }
+   }
+
+   return OK;
 }

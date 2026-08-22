@@ -211,7 +211,8 @@ static int vm_gmssymiter_alloc(Compiler* restrict c, const IdentData *ident,
 
 #define jumps_add_verbose(jumps, j) \
  jumps_add(jumps, j); \
-trace_empparser("%s:%d :: JUMP: adding to " #jumps " at pos %u; depth = %5u; addr = %5u\n", __func__, __LINE__, (jumps)->len-1, (j).depth, (j).addr);
+ trace_empparser("%s:%d :: JUMP: adding to " #jumps " at pos %u; depth = %5u; addr = %5u\n", \
+__func__, __LINE__, (jumps)->len-1, (j).depth, (j).addr);
 
 // #define jumps_add_verbose jumps_add
 
@@ -1418,8 +1419,8 @@ static int membership_test_start(Interpreter * restrict interp, unsigned * restr
 
    /* ---------------------------------------------------------------------
     * We have all GAMS indices. Depending on the data, we have different behavior:
-    * - If we only have UEL, loopvar, and domain set, then we can just simplify
-    *   issue a membership test.
+    * - If we only have UEL, loopvar, and domain set, then we can just simplify issue a
+    *   membership test.
     * - If we have subset or localsets, we need to be more careful.
     * --------------------------------------------------------------------- */
 
@@ -1429,8 +1430,7 @@ static int membership_test_start(Interpreter * restrict interp, unsigned * restr
    S_CHECK(loop_initandstart(interp, tape, loopiter));
 
    /* ---------------------------------------------------------------------
-    * Main body of the loop: just perform the test and jump out of the loop
-    * if true.
+    * Main body of the loop: just perform the test and jump out of the loop if true.
     * --------------------------------------------------------------------- */
 
    S_CHECK(emit_byte(tape, OP_GMS_MEMBERSHIP_TEST));

@@ -3502,6 +3502,7 @@ static int parse_opt(MathPrgm * restrict mp, Interpreter * restrict interp,
     * --------------------------------------------------------------------- */
 
    if (toktype == TOK_GMS_VAR) {
+
       S_CHECK(interp->ops->mp_setobjvar(interp, mp));
       S_CHECK(advance(interp, p, &toktype));
 
@@ -3902,6 +3903,7 @@ NONNULL static int parse_mp(Interpreter *interp, unsigned *p)
     * If this is the second MP declaration, then introduce a Nash as root for
     * the EMPDAG
     * --------------------------------------------------------------------- */
+
    S_CHECK(mp_sanity_check(interp));
 
    if (_has_single_mp(interp)) {

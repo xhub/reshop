@@ -1,4 +1,5 @@
 #include "compat.h"
+#include "empinfo.h"
 #include "reshop_config.h"
 
 #include <stdio.h>
@@ -140,6 +141,14 @@ int rhp_gms_readempinfo(Model *mdl, const char *fname)
     * --------------------------------------------------------------------- */
 
    S_CHECK(empinterp_process(mdl, empinfofile, has_embrhp_gmdfile ? gmdfile : NULL));
+
+   /* If we have a GAMS model, then we need to flip the value of the dual
+    * variable of max agents
+    */
+   if (mdl_is_gams(mdl) && mdl_has_empdag(mdl)) {
+      S_CHECK(gmdl_adapt_dualvar_values(mdl))
+
+   }
 
    return OK;
 }

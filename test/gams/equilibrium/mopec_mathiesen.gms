@@ -76,9 +76,6 @@ putclose empinfo
    'v1: vi mkt p profit y' /
    'root: Nash(a1, v1)'/;
 
-* GAMS has no concept of multiplier :(
-budget.m = -budget.m;
-
 mopec.iterlim = 0;
 
 solve mopec using emp;
@@ -94,9 +91,6 @@ putclose empinfo
    'v1: vi mkt p profit y' /
    ;
 
-* GAMS has no concept of multiplier :(
-budget.m = -budget.m;
-
 solve mopec using emp;
 abort$[mopec.modelStat <> %MODELSTAT.LOCALLY OPTIMAL%]    'bad model status';
 abort$[mopec.solveStat <> %SOLVESTAT.NORMAL COMPLETION%]  'bad solve status';
@@ -106,9 +100,6 @@ abort$[mopec.objVal > 1e-6]                               'bad residual';
 putclose empinfo
    'max u x udef budget' /
    'vi mkt p profit y' /;
-
-* GAMS has no concept of multiplier :(
-budget.m = -budget.m;
 
 solve mopec using emp;
 abort$[mopec.modelStat <> %MODELSTAT.LOCALLY OPTIMAL%]    'bad model status';
