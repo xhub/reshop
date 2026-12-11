@@ -23,20 +23,20 @@ jobs:
       #
       # To add more build types (Release, Debug, RelWithDebInfo, etc.) customize the build_type list.
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-2025, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
         build_type: [Release, Debug]
         c_compiler: [gcc, clang, clang-cl, cl]
         include:
-          - os: windows-2025
+          - os: windows-latest
             c_compiler: cl
             cpp_compiler: cl
-          - os: windows-2025
+          - os: windows-latest
             c_compiler: clang-cl
             cpp_compiler: clang-cl
-          - os: windows-2025
+          - os: windows-latest
             c_compiler: clang
             cpp_compiler: clang++
-          - os: windows-2025
+          - os: windows-latest
             c_compiler: gcc
             cpp_compiler: g++
           - os: ubuntu-latest
@@ -215,10 +215,10 @@ jobs:
     permissions:
       id-token: write  # IMPORTANT: this permission is mandatory for trusted publishing
     steps:
-      - name: Download windows-2025 artifacts
+      - name: Download windows-latest artifacts
         uses: actions/download-artifact@v4
         with:
-          name: artifacts-windows-2025-clang-Release
+          name: artifacts-windows-latest-clang-Release
           path: output
 
       - name: Download macos artifacts
