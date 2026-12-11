@@ -8,7 +8,7 @@ message(STATUS "The CMake version is: ${CMAKE_VERSION}")
 
 # This needs to be set at the top
 # We need that for TLS
-set(CMAKE_OSX_DEPLOYMENT_TARGET 10.9)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 15)
 
 # Set cmake modules directory (i.e. the one which contains all user-defined FindXXX.cmake files among other things)
 set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
@@ -90,10 +90,10 @@ include(CTest)
 include(sanitizers-profile)
 include(codecov-profile)
 
-if (DEFINED CMEX_BUILD_TYPE)
+if (DEFINED CMAKE_BUILD_TYPE)
    get_property(allowedBuildTypes CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS)
-   if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE IN_LIST allowedBuildTypes)
-      message(FATAL_ERROR "Invalid build type: ${CMAKE_BUILD_TYPE}")
+   if(NOT CMAKE_BUILD_TYPE IN_LIST allowedBuildTypes)
+      message(FATAL_ERROR "Invalid build type: ${CMAKE_BUILD_TYPE}\nValid ones: ${allowedBuildTypes}")
    endif()
 endif()
 
@@ -768,3 +768,10 @@ add_subdirectory (docs)
 if (BUILD_IMGUI)
    add_subdirectory(gui)
 endif(BUILD_IMGUI)
+
+if (CMAKE_BUILD_TYPE MATCHES "Codecov")
+   ADD_GCOVR_TARGET(NAME coverage
+                    ARGS "--gcov-ignore-parse-errors;--exclude-throw-branches;--decisions"
+                    EXCLUDE_DIRS "test;gams_link;gui;external;benchmark"
+                    OUTPUT_DIR "coverage")
+endif()

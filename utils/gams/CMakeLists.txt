@@ -8,7 +8,7 @@ endif()
 
 # This needs to be set at the top
 # We need that for TLS
-set(CMAKE_OSX_DEPLOYMENT_TARGET 11)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 15)
 
 include (CMakeDependentOption)
 

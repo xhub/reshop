@@ -6,7 +6,7 @@ cmake_minimum_required (VERSION 3.21)
 
 # This needs to be set at the top
 # We need that for TLS
-set(CMAKE_OSX_DEPLOYMENT_TARGET 12)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 15)
 
 # Set cmake modules directory (i.e. the one which contains all user-defined FindXXX.cmake files among other things)
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
@@ -98,7 +98,7 @@ set(GUI_CPP_FILES "reshop_imgui.cpp"
 
 add_executable(reshop_imgui ${GUI_C_FILES} ${GUI_CPP_FILES} ${IMGUI_FILES})
 
-find_package(glfw3)
+find_package(glfw3 QUIET)
 
 set (IMGUI_LIBRARIES ${EXTRA_LIBS})
 
@@ -126,6 +126,7 @@ else (glfw3_FOUND)
                -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
                -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
                -DCMAKE_GENERATOR=${CMAKE_GENERATOR}
+               -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
                -DGLFW_BUILD_EXAMPLES=0
                -DGLFW_BUILD_TESTS=0
                -DGLFW_BUILD_DOCS=0
