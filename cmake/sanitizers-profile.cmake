@@ -1,33 +1,32 @@
 # From https://stackoverflow.com/questions/44320465/whats-the-proper-way-to-enable-addresssanitizer-in-cmake-that-works-in-xcode
 
-if (NOT DEFINED CMEX_BUILD_TYPE)
+# a multi-config generator (Visual Studio, Xcode, Ninja Multi-Config) never defines CMAKE_BUILD_TYPE
+get_property(isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if (NOT isMultiConfig AND NOT DEFINED CMAKE_BUILD_TYPE)
   return()
 endif()
 
 if (NOT "${CMAKE_C_COMPILER_FRONTEND_VARIANT}" MATCHES "GNU" AND NOT CMAKE_C_COMPILER_ID MATCHES "IntelLLVM")
-   set(genericBuildTypes Debug Release RelWithDebInfo MinSizeRel)
-   set_property(CACHE CMAKE_BUILD_TYPE APPEND PROPERTY STRINGS "${genericBuildTypes}")
+   if (NOT isMultiConfig)  # no cache entry CMAKE_BUILD_TYPE with a multi-config generator
+      set(genericBuildTypes Debug Release RelWithDebInfo MinSizeRel)
+      set_property(CACHE CMAKE_BUILD_TYPE APPEND PROPERTY STRINGS "${genericBuildTypes}")
+   endif()
    return()
 endif()
 
-get_property(isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-
-SET(SANITIZER_PROFILES "Asan;Msan;UBsan;HwAsan" CACHE STRING
+SET(SANITIZER_PROFILES "Asan;AsanUBsan;Msan;UBsan;HwAsan;Tsan" CACHE STRING
   "All sanitizer profiles" FORCE)
 
 if(isMultiConfig)
-  foreach(profile in SANITIZER_PROFILES)
-    if(NOT ${profile} IN_LIST CMAKE_CONFIGURATION_TYPES)
+  foreach(profile IN LISTS SANITIZER_PROFILES)
+    if(NOT profile IN_LIST CMAKE_CONFIGURATION_TYPES)
       list(APPEND CMAKE_CONFIGURATION_TYPES ${profile})
     endif()
     endforeach()
 else()
-  set(allowedBuildTypes Asan Msan UBsan HwAsan Debug Release RelWithDebInfo MinSizeRel)
-  set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "${allowedBuildTypes}")
+   set(sanitizerBuildTypes Asan AsanUBsan Msan UBsan HwAsan Tsan Debug Release RelWithDebInfo MinSizeRel)
+   set_property(CACHE CMAKE_BUILD_TYPE APPEND PROPERTY STRINGS "${sanitizerBuildTypes}")
 
-  if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE IN_LIST allowedBuildTypes)
-    message(FATAL_ERROR "Invalid build type: ${CMAKE_BUILD_TYPE}")
-  endif()
 endif()
 
 if("x${CMAKE_C_COMPILER_FRONTEND_VARIANT}" STREQUAL "xMSVC")
