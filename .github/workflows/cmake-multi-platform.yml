@@ -8,6 +8,10 @@ on:
   pull_request:
     branches: [ "master" ]
 
+env:
+  # the LLVM of the Windows clang jobs (clang-cl: the one of the Visual Studio install)
+  LLVM_VERSION: "22.1.8"
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -23,7 +27,7 @@ jobs:
       #
       # To add more build types (Release, Debug, RelWithDebInfo, etc.) customize the build_type list.
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-26.04-arm, windows-latest, macos-latest]
         build_type: [Release, Debug]
         c_compiler: [gcc, clang, clang-cl, cl]
         include:
@@ -45,10 +49,10 @@ jobs:
           - os: ubuntu-latest
             c_compiler: clang
             cpp_compiler: clang++
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             c_compiler: gcc
             cpp_compiler: g++
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             c_compiler: clang
             cpp_compiler: clang++
           - os: macos-latest
@@ -59,9 +63,9 @@ jobs:
             c_compiler: cl
           - os: ubuntu-latest
             c_compiler: clang-cl
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             c_compiler: cl
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             c_compiler: clang-cl
           - os: macos-latest
             c_compiler: cl
@@ -104,11 +108,18 @@ jobs:
       with:
         python-version: 3.14
 
+    - uses: actions/setup-python@v6
+      id: cp315
+      with:
+        python-version: 3.15
+        update-environment: false
+
     - name: Install dependencies
       run: |
         ${{ steps.cp312.outputs.python-path }} -m pip install numpy scipy pytest setuptools
         ${{ steps.cp313.outputs.python-path }} -m pip install numpy scipy pytest setuptools
         ${{ steps.cp314.outputs.python-path }} -m pip install swig==4.4.1 auditwheel numpy scipy pytest setuptools
+        ${{ steps.cp315.outputs.python-path }} -m pip install numpy scipy pytest setuptools
 
     - name: Cleanup python path (windows)
       if: contains(matrix.os, 'windows')
@@ -118,13 +129,54 @@ jobs:
         $cleanPath312 = "${{ steps.cp312.outputs.python-path }}".Replace('\', '/')
         $cleanPath313 = "${{ steps.cp313.outputs.python-path }}".Replace('\', '/')
         $cleanPath314 = "${{ steps.cp314.outputs.python-path }}".Replace('\', '/')
+        $cleanPath315 = "${{ steps.cp315.outputs.python-path }}".Replace('\', '/')
         echo "PY312=$cleanPath312" >> $env:GITHUB_OUTPUT
         echo "PY313=$cleanPath313" >> $env:GITHUB_OUTPUT
         echo "PY314=$cleanPath314" >> $env:GITHUB_OUTPUT
+        echo "PY315=$cleanPath315" >> $env:GITHUB_OUTPUT
 
     - name: Setup MSVC
-      if: matrix.c_compiler == 'cl'
+      if: matrix.c_compiler == 'cl' || matrix.c_compiler == 'clang-cl'
       uses: ilammy/msvc-dev-cmd@v1
+
+    # LLVM newer than the runner's (C:\Program Files\LLVM is 20; the MSVC STL of VS 18 needs Clang 22): the
+    # official installer, into C:\LLVM, cached by version. The preinstalled LLVM stays where it is.
+    - name: Cache LLVM ${{ env.LLVM_VERSION }} (windows, clang)
+      if: contains(matrix.os, 'windows') && matrix.c_compiler == 'clang'
+      id: llvm-cache
+      uses: actions/cache@v4
+      with:
+        path: C:\LLVM
+        key: llvm-${{ env.LLVM_VERSION }}-win64
+
+    - name: Install LLVM ${{ env.LLVM_VERSION }} (windows, clang)
+      if: contains(matrix.os, 'windows') && matrix.c_compiler == 'clang' && steps.llvm-cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: |
+        $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.exe"
+        Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\llvm-installer.exe"
+        Start-Process -FilePath "$env:RUNNER_TEMP\llvm-installer.exe" -ArgumentList '/S', '/D=C:\LLVM' -Wait
+        if (-not (Test-Path C:\LLVM\bin\clang.exe)) { throw "LLVM $env:LLVM_VERSION: no C:\LLVM\bin\clang.exe after the install" }
+
+    # clang-cl: the one shipped with Visual Studio (component "C++ Clang tools for Windows"), whose version the MSVC
+    # STL of that install expects; clang: the LLVM installed above; cl, gcc: from PATH
+    - name: Select the compilers (windows)
+      if: contains(matrix.os, 'windows')
+      id: compilers
+      shell: pwsh
+      run: |
+        switch ('${{ matrix.c_compiler }}') {
+          'clang-cl' {
+            $bin = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
+            if (-not (Test-Path "$bin\clang-cl.exe")) { throw "no clang-cl in $bin: is the Visual Studio component 'C++ Clang tools for Windows' installed?" }
+            $cc = "$bin\clang-cl.exe"; $cxx = $cc
+          }
+          'clang' { $cc = 'C:\LLVM\bin\clang.exe'; $cxx = 'C:\LLVM\bin\clang++.exe' }
+          default { $cc = '${{ matrix.c_compiler }}'; $cxx = '${{ matrix.cpp_compiler }}' }
+        }
+        if ($cc -match '\\') { & $cc --version }
+        echo "cc=$($cc.Replace('\', '/'))" >> $env:GITHUB_OUTPUT
+        echo "cxx=$($cxx.Replace('\', '/'))" >> $env:GITHUB_OUTPUT
 
     - name: Configure CMake on linux/amd64
       if: contains(matrix.os, 'ubuntu-latest') 
@@ -136,7 +188,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DDISTRIB=28
-        -DBUILD_PYTHON="${{ steps.cp312.outputs.python-path }} ${{ steps.cp313.outputs.python-path }} ${{ steps.cp314.outputs.python-path }}"
+        -DBUILD_PYTHON="${{ steps.cp312.outputs.python-path }} ${{ steps.cp313.outputs.python-path }} ${{ steps.cp314.outputs.python-path }} ${{ steps.cp315.outputs.python-path }}"
         -DBUILD_GAMS_DRIVER=1
         -S ${{ github.workspace }}
 
@@ -149,7 +201,7 @@ jobs:
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -DBUILD_PYTHON="${{ steps.cp312.outputs.python-path }} ${{ steps.cp313.outputs.python-path }} ${{ steps.cp314.outputs.python-path }}"
+        -DBUILD_PYTHON="${{ steps.cp312.outputs.python-path }} ${{ steps.cp313.outputs.python-path }} ${{ steps.cp314.outputs.python-path }} ${{ steps.cp315.outputs.python-path }}"
         -DBUILD_GAMS_DRIVER=1
         -S ${{ github.workspace }}
 
@@ -159,10 +211,10 @@ jobs:
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
       run: >
         cmake -G Ninja -B ${{ steps.strings.outputs.build-output-dir }}
-        -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
-        -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
+        -DCMAKE_CXX_COMPILER=${{ steps.compilers.outputs.cxx }}
+        -DCMAKE_C_COMPILER=${{ steps.compilers.outputs.cc }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -DBUILD_PYTHON="${{ steps.python_path.outputs.PY312 }} ${{ steps.python_path.outputs.PY313 }} ${{ steps.python_path.outputs.PY314 }}"
+        -DBUILD_PYTHON="${{ steps.python_path.outputs.PY312 }} ${{ steps.python_path.outputs.PY313 }} ${{ steps.python_path.outputs.PY314 }} ${{ steps.python_path.outputs.PY315 }}"
         -DBUILD_GAMS_DRIVER=1
         -S ${{ github.workspace }}
 
@@ -171,8 +223,8 @@ jobs:
       if: matrix.build_type == 'Debug' && contains(matrix.os, 'windows')
       run: >
         cmake -G Ninja -B ${{ steps.strings.outputs.build-output-dir }}
-        -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
-        -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
+        -DCMAKE_CXX_COMPILER=${{ steps.compilers.outputs.cxx }}
+        -DCMAKE_C_COMPILER=${{ steps.compilers.outputs.cc }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DBUILD_GAMS_DRIVER=1
         -S ${{ github.workspace }}
