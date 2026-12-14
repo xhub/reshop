@@ -156,7 +156,7 @@ jobs:
         $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.exe"
         Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\llvm-installer.exe"
         Start-Process -FilePath "$env:RUNNER_TEMP\llvm-installer.exe" -ArgumentList '/S', '/D=C:\LLVM' -Wait
-        if (-not (Test-Path C:\LLVM\bin\clang.exe)) { throw "LLVM $env:LLVM_VERSION: no C:\LLVM\bin\clang.exe after the install" }
+        if (-not (Test-Path C:\LLVM\bin\clang.exe)) { throw "LLVM ${env:LLVM_VERSION}: no C:\LLVM\bin\clang.exe after the install" }
 
     # clang-cl: the one shipped with Visual Studio (component "C++ Clang tools for Windows"), whose version the MSVC
     # STL of that install expects; clang: the LLVM installed above; cl, gcc: from PATH
@@ -168,7 +168,7 @@ jobs:
         switch ('${{ matrix.c_compiler }}') {
           'clang-cl' {
             $bin = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
-            if (-not (Test-Path "$bin\clang-cl.exe")) { throw "no clang-cl in $bin: is the Visual Studio component 'C++ Clang tools for Windows' installed?" }
+            if (-not (Test-Path "$bin\clang-cl.exe")) { throw "no clang-cl in ${bin}: is the Visual Studio component 'C++ Clang tools for Windows' installed?" }
             $cc = "$bin\clang-cl.exe"; $cxx = $cc
           }
           'clang' { $cc = 'C:\LLVM\bin\clang.exe'; $cxx = 'C:\LLVM\bin\clang++.exe' }
