@@ -211,8 +211,8 @@ jobs:
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
       run: >
         cmake -G Ninja -B ${{ steps.strings.outputs.build-output-dir }}
-        -DCMAKE_CXX_COMPILER=${{ steps.compilers.outputs.cxx }}
-        -DCMAKE_C_COMPILER=${{ steps.compilers.outputs.cc }}
+        -DCMAKE_CXX_COMPILER="${{ steps.compilers.outputs.cxx }}"
+        -DCMAKE_C_COMPILER="${{ steps.compilers.outputs.cc }}"
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DBUILD_PYTHON="${{ steps.python_path.outputs.PY312 }} ${{ steps.python_path.outputs.PY313 }} ${{ steps.python_path.outputs.PY314 }} ${{ steps.python_path.outputs.PY315 }}"
         -DBUILD_GAMS_DRIVER=1
@@ -223,8 +223,8 @@ jobs:
       if: matrix.build_type == 'Debug' && contains(matrix.os, 'windows')
       run: >
         cmake -G Ninja -B ${{ steps.strings.outputs.build-output-dir }}
-        -DCMAKE_CXX_COMPILER=${{ steps.compilers.outputs.cxx }}
-        -DCMAKE_C_COMPILER=${{ steps.compilers.outputs.cc }}
+        -DCMAKE_CXX_COMPILER="${{ steps.compilers.outputs.cxx }}"
+        -DCMAKE_C_COMPILER="${{ steps.compilers.outputs.cc }}"
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DBUILD_GAMS_DRIVER=1
         -S ${{ github.workspace }}
