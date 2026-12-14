@@ -135,8 +135,10 @@ jobs:
         echo "PY314=$cleanPath314" >> $env:GITHUB_OUTPUT
         echo "PY315=$cleanPath315" >> $env:GITHUB_OUTPUT
 
+    # The Visual Studio developer environment for every Windows compiler but gcc (MinGW): one VS install and Windows
+    # SDK (INCLUDE, LIB) for all of them, and its resource compiler rc.exe, which CMake looks up on PATH
     - name: Setup MSVC
-      if: matrix.c_compiler == 'cl' || matrix.c_compiler == 'clang-cl'
+      if: contains(matrix.os, 'windows') && matrix.c_compiler != 'gcc'
       uses: ilammy/msvc-dev-cmd@v1
 
     # LLVM newer than the runner's (C:\Program Files\LLVM is 20; the MSVC STL of VS 18 needs Clang 22): the
