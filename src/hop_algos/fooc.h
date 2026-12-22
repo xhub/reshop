@@ -16,8 +16,14 @@ typedef struct mcp_def {
 //   Fops *fops_vars;            /**< If non-null, the fops for variables */
 } McpDef;
 
+
+typedef enum FoocType {
+   FoocFullMcp,
+   FoocMpec,
+} FoocType;
+
 int fooc_create_mcp(Model *mdl) NONNULL;
 int fooc_create_vi(Model *mdl) NONNULL;
-int fooc_mcp(Model *mdl_mcp) NONNULL;
+int fooc_mcp(Model *mdl_mcp, FoocType type) NONNULL;
 
 #endif /* FOOC_H  */

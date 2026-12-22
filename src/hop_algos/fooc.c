@@ -1431,7 +1431,7 @@ _exit:
  * 
  * @return            the error code
  */
-int fooc_mcp(Model *mdl_mcp)
+int fooc_mcp(Model *mdl_mcp, FoocType type)
 {
 
   /* ----------------------------------------------------------------------
@@ -1927,7 +1927,7 @@ int fooc_mcp(Model *mdl_mcp)
    * ------------------------------------------------------------------------ */
 
    size_t nvars_expected = fooc_dat.info->n_primalvars + fooc_dat.info->n_constraints;
-   if (ctr_mcp->n < nvars_expected) {
+   if (type == FoocFullMcp && ctr_mcp->n < nvars_expected) {
       error("\n[fooc] ERROR: %zu active variables in the MCP model; expecting %zu.\n",
             (size_t)ctr_mcp->n, nvars_expected);
       rctr_print_active_vars(ctr_mcp);
@@ -1974,7 +1974,7 @@ int fooc_create_mcp(Model *mdl)
 
    mdl->empinfo.empdag.type = EmpDag_Empty;
 
-   S_CHECK(fooc_mcp(mdl));
+   S_CHECK(fooc_mcp(mdl, FoocFullMcp));
 
    mdl->timings->solve.fooc += get_thrdtime() - start;
 

@@ -381,7 +381,7 @@ static int mdl_transform_tompmcc(Model *mdl, Model **mdl_target)
    Fops *fops_old = mdl_rhp_for_fooc->ctr.fops;
    mdl_rhp_for_fooc->ctr.fops = fops_lower;
 
-   S_CHECK(fooc_mcp(mdl_mpec));
+   S_CHECK(fooc_mcp(mdl_mpec, FoocMpec));
 
    mdl_rhp_for_fooc->ctr.fops = fops_old;
    fops_lower->freedata(fops_lower->data);
