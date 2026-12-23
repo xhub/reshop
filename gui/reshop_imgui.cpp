@@ -21,6 +21,7 @@
 
 #include <cmath> // fmodf
 #include "imgui.h"
+#include "imgui_internal.h" // DockBuilder
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_opengl3_loader.h"
@@ -30,12 +31,12 @@
 
 // START of my changes
 
-#include "imguial_term.hpp"
 #include "rhp_defines.h"
 #include "rhp_socket_server.h"
 #include "rhp_gui_data.h"
 #include "rhpgui_array_utils.h"
 #include "rhpgui_error.h"
+#include "rhpgui_log.hpp"
 
 
 #include "JetBrainsMonoNL-Regular.h"
@@ -244,9 +245,9 @@ static void ShowEmpDag(GuiData *guidat, bool* opened)
       ImVec2 win_pos = ImGui::GetCursorScreenPos();
       ImVec2 canvas_sz = ImGui::GetWindowSize();
       for (float x = fmodf(scrolling.x, GRID_SZ); x < canvas_sz.x; x += GRID_SZ)
-         drawList->AddLine(ImVec2(x, 0.0F) + win_pos, ImVec2(x, canvas_sz.y) + win_pos, GRID_COLOR);
+         drawList->AddLineV(win_pos.x + x, win_pos.y, win_pos.y + canvas_sz.y, GRID_COLOR);
       for (float y = fmodf(scrolling.y, GRID_SZ); y < canvas_sz.y; y += GRID_SZ)
-         drawList->AddLine(ImVec2(0.0F, y) + win_pos, ImVec2(canvas_sz.x, y) + win_pos, GRID_COLOR);
+         drawList->AddLineH(win_pos.x, win_pos.x + canvas_sz.x, win_pos.y + y, GRID_COLOR);
    }
 
    // Display links
@@ -371,53 +372,29 @@ static void ShowEmpDag(GuiData *guidat, bool* opened)
    ImGui::End();
 }
 
-static char const* logger_actions[] = {
-      ICON_FA_FILES_O " Copy",
-      ICON_FA_FILE_O " Clear",
-      NULL
-   };
-
 #include "tlsdef.h"
-static tlsvar ImGuiAl::Log *logObj = nullptr;
+static tlsvar LogWindow *logObj = nullptr;
 
-//void loggermsg(u8 level, const char* msg)
-//{
-//   logObj->puts(level, msg);
-//}
+static LogLevelGui to_loglevel(u8 level)
+{
+   return level <= ErrorGui ? static_cast<LogLevelGui>(level) : ErrorGui;
+}
+
+/* Log verbatim text, which may contain partial lines. Used for the output of the solver */
+void loggermsg(u8 level, const char *msg, size_t len)
+{
+   std::string_view text(msg, len);
+   while (!text.empty() && text.back() == '\0') { text.remove_suffix(1); }
+
+   logObj->stream(to_loglevel(level), text);
+}
 
 void loggerfmt(u8 level, const char* fmt, ...) {
    va_list args;
    va_start(args, fmt);
-
-   switch (static_cast<ImGuiAl::Log::Level>(level)) {
-   case ImGuiAl::Log::Level::Debug:   logObj->debugVA(fmt, args); break;
-   case ImGuiAl::Log::Level::Info:    logObj->infoVA(fmt, args); break;
-   case ImGuiAl::Log::Level::Warning: logObj->warningVA(fmt, args); break;
-   case ImGuiAl::Log::Level::Error:   logObj->errorVA(fmt, args); break;
-   default:
-      logObj->errorVA(fmt, args);
-   }
-
+   logObj->message(to_loglevel(level), fmt, args);
    va_end(args);
 }
-
-static void logger_init(ImGuiAl::Log &logger)
-{
-   logObj = &logger;
-
-   logger.setActions(logger_actions);
-
-   logger.setLabel(ImGuiAl::Log::Level::Debug, ICON_FA_BUG " Debug");
-   logger.setLabel(ImGuiAl::Log::Level::Info, ICON_FA_INFO " Info");
-   logger.setLabel(ImGuiAl::Log::Level::Warning, ICON_FA_EXCLAMATION_TRIANGLE " Warn");
-   logger.setLabel(ImGuiAl::Log::Level::Error, ICON_FA_BOMB " Error");
-   logger.setCumulativeLabel(ICON_FA_SORT_AMOUNT_DESC " Cumulative");
-   logger.setFilterHeaderLabel(ICON_FA_FILTER " Filters");
-   logger.setFilterLabel(ICON_FA_SEARCH " Filter (inc,-exc)");
-
-   logger.setLevel(ImGuiAl::Log::Level::Info);
-}
-
 
 NO_RETURN void error_init(const char *fmt, ...)
 {
@@ -513,6 +490,28 @@ static void ShowLicenses(bool *p_open)
     ImGui::End();
 }
 
+/* Host the dockspace. By default, the log is at the bottom and the rest is in tabs above it */
+static void ShowDockSpace(void)
+{
+   const ImGuiViewport *viewport = ImGui::GetMainViewport();
+   const ImGuiID dockspace_id = ImGui::GetID("ReSHOP DockSpace");
+
+   if (!ImGui::DockBuilderGetNode(dockspace_id)) {
+      ImGuiID log_id, main_id;
+      ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+      ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->WorkSize);
+      ImGui::DockBuilderSplitNode(dockspace_id, ImGuiDir_Down, 0.25F, &log_id, &main_id);
+      ImGui::DockBuilderDockWindow("Log", log_id);
+      ImGui::DockBuilderDockWindow("Empdags", main_id);
+#ifndef GAMS_BUILD
+      ImGui::DockBuilderDockWindow("Dear ImGui Demo", main_id);
+#endif
+      ImGui::DockBuilderFinish(dockspace_id);
+   }
+
+   ImGui::DockSpaceOverViewport(dockspace_id, viewport);
+}
+
 int main(int argc, char *argv[])
 {
    int rc = EXIT_SUCCESS;
@@ -571,6 +570,7 @@ int main(int argc, char *argv[])
    ImGui::CreateContext();
    ImGuiIO& io = ImGui::GetIO();
    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
+   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
    io.IniFilename = NULL; // FIXME: ini file belongs to the GAMS config or data directory
  
    ImFont* const JetBrainsMonoNL_Regular = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
@@ -610,16 +610,8 @@ int main(int argc, char *argv[])
    ImGui_ImplOpenGL3_Init("#version 330");
    // END nitialize Dear ImGui
 
-   size_t bufsz = 10240*10240;
-   void *buf = malloc(bufsz);
-
-   if (!buf) {
-      fprintf(stderr, "ResHOP GUI: failed to allocate buffer of size %zu", bufsz);
-      return EXIT_FAILURE;
-   }
-
-   ImGuiAl::Log logWin(buf, bufsz);
-   logger_init(logWin);
+   LogWindow logWin(100*1024*1024);
+   logObj = &logWin;
 
    if (argc != 2 && argc != 3) {
       error_init("ReSHOP_gui expects exactly one or two command line argument(s), got %d\n", argc > 0 ? argc-1 : 0);
@@ -652,9 +644,6 @@ int main(int argc, char *argv[])
 #ifndef GAMS_BUILD
    bool show_demo_window = true;
 #endif
-   bool is_log_collapsed = false; // Track Log collapse state
-
-   float logHcur = 0;
 
    // Main loop
    while (!glfwWindowShouldClose(window)) {
@@ -694,74 +683,13 @@ int main(int argc, char *argv[])
          ImGui::EndMainMenuBar();
       }
 
+      ShowDockSpace();
+
       // FIXME: List all windows here, including Log
       if (winData.showLicenses) { ShowLicenses(&winData.showLicenses); }
 
-      ImVec2 mainWindowSize = io.DisplaySize;
-
-      // Calculate the position and size for the bottom window
-      float logH = mainWindowSize.y * 0.25f;
-      float logW = mainWindowSize.x;
-      ImVec2 logPos(0, mainWindowSize.y - logH);
-
-      // Set position and size for the child window
-      ImGui::SetNextWindowPos(logPos, ImGuiCond_Once);
-      ImGui::SetNextWindowSize(ImVec2(logW, logH), ImGuiCond_Once);
-
-      if (display_w0 != display_w) {
-         if (logHcur == 0) {
-            logHcur = logH;
-         }
-         ImGui::SetNextWindowSize(ImVec2(mainWindowSize.x, logHcur));
-      }
-
-      // use ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove ?
-      // TODO we have a bit of screen tearing because of the use of
-      // SetWindowPos. Using SetNextWindowPos is better but
-      // we need to understand when the windows collapse status has changed
-      ImGui::Begin("Log");
-      if (ImGui::IsWindowCollapsed()) {
-         ImGui::SetWindowPos(ImVec2(0, mainWindowSize.y - ImGui::GetFrameHeight())); // Adjust to bottom
-         is_log_collapsed = true;
-      } else if (is_log_collapsed) {
-         ImGui::SetWindowPos((ImVec2(0, mainWindowSize.y - logHcur)));
-         is_log_collapsed = false;
-      } else {
-         logHcur = ImGui::GetWindowHeight();
-      }
-
-      int log_button = logWin.draw();
-
-      switch (log_button) {
-         case 1: {
-            std::string buffer;
-
-            logWin.iterate([&buffer](ImGuiAl::Log::Info const& header, char const* const line) -> bool {
-               switch (static_cast<ImGuiAl::Log::Level>(header.metaData)) {
-                  case ImGuiAl::Log::Level::Debug:   buffer += "[DEBUG] "; break;
-                  case ImGuiAl::Log::Level::Info:    buffer += "[INFO ] "; break;
-                  case ImGuiAl::Log::Level::Warning: buffer += "[WARN ] "; break;
-                  case ImGuiAl::Log::Level::Error:   buffer += "[ERROR] "; break;
-               }
-
-               buffer += line;
-               buffer += '\n';
-
-               return true;
-            });
-
-            ImGui::SetClipboardText(buffer.c_str());
-            break;
-         }
-
-         case 2: {
-            logWin.clear();
-            break;
-         }
-      }
-
+      if (ImGui::Begin("Log")) { logWin.draw(); }
       ImGui::End();
-
 
       // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
 #ifndef GAMS_BUILD
@@ -787,7 +715,6 @@ int main(int argc, char *argv[])
    }
 
    guidata_fini(&guidat);
-   free(buf);
 
    // Cleanup ImGui
    ImGui_ImplOpenGL3_Shutdown();

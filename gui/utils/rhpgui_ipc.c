@@ -508,7 +508,7 @@ bool gui_ipc_handle_client(rhpfd_t fd, GuiData *guidat)
          MessageHeader header = msg.load.header;
          u8 lvl = header.reserved[0], *load = msg.load.load;
          READ_LOGMSG(load, bytes_read, msg_len,
-                     {load[bytes_read] = '\0'; loggerfmt(lvl, (const char*)load);})
+                     loggermsg(lvl, (const char*)load, bytes_read);)
          break;
       }
       /* these are invalid */

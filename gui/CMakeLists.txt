@@ -93,7 +93,7 @@ list(APPEND GUI_C_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../common/rhp_ipc_protocol.c
 file(GLOB_RECURSE IMGUI_FILES ${CMAKE_CURRENT_SOURCE_DIR}/external/imgui/*.cpp)
 
 set(GUI_CPP_FILES "reshop_imgui.cpp"
-                  "external/imguial/imguial_term.cpp"
+                  "utils/rhpgui_log.cpp"
 )
 
 add_executable(reshop_imgui ${GUI_C_FILES} ${GUI_CPP_FILES} ${IMGUI_FILES})
@@ -105,7 +105,8 @@ set (IMGUI_LIBRARIES ${EXTRA_LIBS})
 if (glfw3_FOUND)
 
    target_include_directories(reshop_imgui PRIVATE glfw)
-   target_link_libraries(reshop_imgui ${IMGUI_LIBRARIES} glfw)
+   # The GLFW backend of Dear ImGui uses dlopen()
+   target_link_libraries(reshop_imgui ${IMGUI_LIBRARIES} glfw ${CMAKE_DL_LIBS})
 
 else (glfw3_FOUND)
 
@@ -165,7 +166,6 @@ endif(glfw3_FOUND)
 target_include_directories(reshop_imgui PRIVATE "${CMAKE_BINARY_DIR}/generated/"
                                                 "${CMAKE_CURRENT_SOURCE_DIR}/../common"
                                                 "${CMAKE_CURRENT_SOURCE_DIR}/../src/dag/"
-                                                "${CMAKE_CURRENT_SOURCE_DIR}/external/imguial"
                                                 "${CMAKE_CURRENT_SOURCE_DIR}/external/imgui"
                                                 "${CMAKE_CURRENT_SOURCE_DIR}/utils"
                                                 "${IMGUI_INCLUDE_DIRS}"
