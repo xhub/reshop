@@ -32,21 +32,22 @@
 
 typedef struct {
    u8 max;
-   u8 nclients;
-   struct pollfd fds[] __counted_by(nclients);
+   u8 nfds;
+   struct pollfd fds[] __counted_by(nfds);
 } PollData;
 
 void ipc_poll_gui_init(GuiData *guidat)
 {
    // Polling setup
    PollData *polldat = malloc(sizeof(PollData) + sizeof(struct pollfd)*(1+MAX_CLIENTS));
+   polldat->max = MAX_CLIENTS;
+   polldat->nfds = 1;
+
    polldat->fds[0].fd = guidat->ipc.server_fd;
    polldat->fds[0].events = POLLIN; // Monitor for incoming connections
-   //
+
    guidat->ipc.data = polldat;
 
-   polldat->max = MAX_CLIENTS;
-   polldat->nclients = 0;
 
    // Listen for connections
    if (listen(guidat->ipc.server_fd, MAX_CLIENTS) == -1) {
@@ -59,11 +60,11 @@ int ipc_pool_process(GuiData *guidat)
    PollData *polldat = guidat->ipc.data;
    struct pollfd *fds = polldat->fds;
    int server_fd = guidat->ipc.server_fd;
-   u8 nclients = polldat->nclients;
+   u8 nclients = polldat->nfds-1;
 
 
    // NOTE change timeout
-   int poll_count = poll(fds, nclients + 1, 0);
+   int poll_count = poll(fds, polldat->nfds, 0);
    if (poll_count == -1) {
       sockerr_log("[IPC] ERROR in 'poll'");
       return 1;
@@ -107,10 +108,10 @@ int ipc_pool_process(GuiData *guidat)
          } 
       }
       fds[nclients_end++] = fds[i];
-      assert(nclients_end <= MAX_CLIENTS);
+      assert(nclients_end <= MAX_CLIENTS+1);
    }
 
-   polldat->nclients = nclients_end-1;
+   polldat->nfds = nclients_end;
 
    return 0;
 
