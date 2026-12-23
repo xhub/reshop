@@ -90,10 +90,10 @@ include(CTest)
 include(sanitizers-profile)
 include(codecov-profile)
 
-if (DEFINED CMAKE_BUILD_TYPE)
+if (DEFINED CMAKE_BUILD_TYPE AND CMAKE_BUILD_TYPE)
    get_property(allowedBuildTypes CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS)
    if(NOT CMAKE_BUILD_TYPE IN_LIST allowedBuildTypes)
-      message(FATAL_ERROR "Invalid build type: ${CMAKE_BUILD_TYPE}\nValid ones: ${allowedBuildTypes}")
+      message(FATAL_ERROR "Invalid build type: '${CMAKE_BUILD_TYPE}'\nValid ones: ${allowedBuildTypes}")
    endif()
 endif()
 
